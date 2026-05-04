@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: codeadder-backend
+    env: node
+    plan: free
+    branch: main
+    repo: https://github.com/AshishKardile/codeadder
+    buildCommand: npm install
+    startCommand: npm start
+    autoDeploy: true
