@@ -22,6 +22,15 @@ body {
     text-align: center;
 }
 
+#files {
+    margin-top: 12px;
+    text-align: left;
+}
+
+.file-item {
+    margin-bottom: 8px;
+}
+
 button {
     padding: 10px;
     margin: 5px;
@@ -48,28 +57,49 @@ button {
 
 </div>
 
+<script src="config.js"></script>
+
 <script>
 async function upload() {
-    let file = document.getElementById("file").files[0];
+    const fileInput = document.getElementById("file");
+    let file = fileInput.files[0];
+    if (!file) {
+        alert("Please choose a file to upload.");
+        return;
+    }
 
     let fd = new FormData();
     fd.append("file", file);
 
-    await fetch("/upload", {
+    let resp = await fetch((window.API_BASE || "") + "/upload", {
         method: "POST",
         body: fd
     });
+    let result = {};
+    try { result = await resp.json(); } catch (e) {}
 
-    alert("Uploaded!");
+    if (result && result.success) {
+        alert("Uploaded!");
+        fileInput.value = "";
+        showFiles();
+    } else {
+        alert("Upload failed: " + (result && result.error ? result.error : "Unknown error"));
+    }
 }
 
 async function showFiles() {
-    let res = await fetch("/files");
+    let res = await fetch((window.API_BASE || "") + "/files");
     let data = await res.json();
+
+    function escapeHtml(s) {
+        return s.replace(/[&<>"']/g, function(m){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"})[m]; });
+    }
 
     let html = "";
     data.forEach(f => {
-        html += `<a href="/file/${f}" target="_blank">${f}</a>`;
+        const display = f.replace(/^\d+-/, "");
+        const href = (window.API_BASE || "") + '/file/' + encodeURIComponent(f);
+        html += `<div class="file-item"><a href="${href}" target="_blank">${escapeHtml(display)}</a></div>`;
     });
 
     document.getElementById("files").innerHTML = html;
